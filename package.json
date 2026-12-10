@@ -1,0 +1,35 @@
+{
+  "name": "vittoria-facturas",
+  "version": "1.0.0",
+  "description": "Generador de facturas Pizzeria Vittoria",
+  "author": "Vittoria",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "dependencies": {
+    "puppeteer": "^24.9.0"
+  },
+  "devDependencies": {
+    "electron": "^41.7.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.vittoria.facturas",
+    "productName": "Vittoria Facturas",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "src/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

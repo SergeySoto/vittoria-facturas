@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva Factura — Vittoria</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f5f5f5; color: #333; }
+
+    header {
+      background: white;
+      padding: 20px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid #c0392b;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .logo { font-size: 32px; font-weight: bold; color: #c0392b; font-style: italic; }
+    .logo span { font-size: 12px; display: block; color: #666; font-style: normal; font-weight: normal; }
+    header h2 { font-size: 18px; color: #333; }
+
+    .container { max-width: 900px; margin: 30px auto; padding: 0 20px 100px; }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .card h2 {
+      font-size: 15px;
+      font-weight: bold;
+      color: #c0392b;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #eee;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .cliente-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .campo label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+    .campo input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border 0.2s;
+    }
+    .campo input[type="text"]:focus { outline: none; border-color: #c0392b; }
+
+    #platos-container { display: flex; flex-direction: column; gap: 12px; }
+
+    .plato-dia-fila {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      background: #fafafa;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .plato-dia-fila .campo label { font-size: 11px; }
+
+    input[type="text"].plato-input,
+    input[type="number"].precio-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input[type="text"].plato-input:focus,
+    input[type="number"].precio-input:focus { outline: none; border-color: #c0392b; }
+
+    .cantidad-control { display: flex; align-items: center; gap: 8px; }
+    .cantidad-control button {
+      width: 28px; height: 28px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      color: #c0392b; font-weight: bold;
+    }
+    .cantidad-control button:hover { background: #c0392b; color: white; border-color: #c0392b; }
+    .cantidad-display { width: 36px; text-align: center; font-size: 15px; font-weight: bold; color: #333; }
+
+    .btn-eliminar-plato {
+      width: 32px; height: 32px;
+      border: 1px solid #e0c0c0;
+      background: #fff5f5; color: #c0392b;
+      border-radius: 50%; font-size: 18px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0; align-self: center; margin-bottom: 2px;
+    }
+    .btn-eliminar-plato:hover { background: #c0392b; color: white; border-color: #c0392b; }
+    .btn-eliminar-plato:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .btn-agregar-plato {
+      display: flex; align-items: center; gap: 8px;
+      margin-top: 12px; padding: 10px 18px;
+      background: white; color: #c0392b;
+      border: 2px dashed #c0392b;
+      border-radius: 8px; font-size: 14px; font-weight: bold;
+      cursor: pointer; transition: all 0.2s;
+      width: 100%; justify-content: center;
+    }
+    .btn-agregar-plato:hover { background: #fff0ef; }
+
+    .producto-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #f0f0f0;
+    }
+    .producto-row:last-child { border-bottom: none; }
+    .producto-info { flex: 1; }
+    .producto-nombre { font-size: 14px; color: #333; }
+    .producto-precio { font-size: 12px; color: #999; margin-top: 2px; }
+
+    .resumen-sticky {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: white; border-top: 2px solid #c0392b;
+      padding: 12px 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.1);
+    }
+    .resumen-items { font-size: 13px; color: #666; }
+    .resumen-total { font-size: 20px; font-weight: bold; color: #c0392b; }
+
+    .btn-enviar {
+      background: #c0392b; color: white;
+      border: none; padding: 12px 32px;
+      border-radius: 6px; font-size: 15px; font-weight: bold;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .btn-enviar:hover { background: #a93226; }
+    .btn-enviar:disabled { background: #ccc; cursor: not-allowed; }
+
+    .success-msg {
+      display: none;
+      background: #27ae60; color: white;
+      text-align: center; padding: 16px;
+      border-radius: 8px; font-size: 15px; font-weight: bold;
+      margin-bottom: 20px;
+    }
+    .error-msg {
+      display: none;
+      background: #e74c3c; color: white;
+      text-align: center; padding: 16px;
+      border-radius: 8px; font-size: 15px; font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    /* ─── CLIENTES DROPDOWN ─── */
+    .cliente-opcion {
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.15s;
+    }
+    .cliente-opcion:hover { background: #fff0ef; }
+    .cliente-opcion:last-child { border-bottom: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Vittoria <span>Ristorante Pizzeria Italiano</span></div>
+  <h2>Nueva Factura</h2>
+</header>
+
+<div class="container">
+
+  <div class="success-msg" id="successMsg"></div>
+  <div class="error-msg" id="errorMsg"></div>
+
+  <!-- DATOS DEL CLIENTE -->
+  <div class="card">
+    <h2>Datos del Cliente</h2>
+
+    <!-- Buscador de clientes guardados -->
+    <div class="cliente-buscar-wrap" style="margin-bottom: 14px; position: relative;">
+      <label style="font-size:12px; color:#666; display:block; margin-bottom:4px;">🔍 Buscar cliente guardado</label>
+      <input type="text" id="buscarCliente" placeholder="Escribe nombre o NIF para buscar..."
+        autocomplete="off"
+        oninput="filtrarClientes(this.value)"
+        onfocus="mostrarDropdown()"
+        style="width:100%; padding:10px 12px; border:1px solid #ddd; border-radius:6px; font-size:14px; transition:border 0.2s;"
+        onfocus="this.style.borderColor='#c0392b'; mostrarDropdown()"
+        onblur="this.style.borderColor='#ddd'">
+      <div id="clienteDropdown" style="
+        display:none; position:absolute; top:100%; left:0; right:0; z-index:200;
+        background:white; border:1px solid #ddd; border-top:none; border-radius:0 0 6px 6px;
+        max-height:200px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+      </div>
+    </div>
+
+    <div class="cliente-grid">
+      <div class="campo">
+        <label>Nombre completo *</label>
+        <input type="text" id="cliente" placeholder="Ej: Antonio García López">
+      </div>
+      <div class="campo">
+        <label>NIF / CIF *</label>
+        <input type="text" id="nif_cliente" placeholder="Ej: 12345678A">
+      </div>
+    </div>
+    <div class="campo" style="margin-top: 16px;">
+      <label>Dirección *</label>
+      <input type="text" id="direccion_cliente" placeholder="Ej: Calle Mayor 5, 29001 Málaga">
+    </div>
+  </div>
+
+  <!-- PLATO DEL DÍA -->
+  <div class="card">
+    <h2>🌟 Plato del Día</h2>
+    <div id="platos-container"></div>
+    <button class="btn-agregar-plato" onclick="agregarPlatoDelDia()">＋ Agregar otro plato del día</button>
+  </div>
+
+  <div class="card"><h2>🥗 Entrantes</h2><div id="productos-entrantes"></div></div>
+  <div class="card"><h2>🍕 Pizzas</h2><div id="productos-pizzas"></div></div>
+  <div class="card"><h2>🫓 Calzone</h2><div id="productos-calzone"></div></div>
+  <div class="card"><h2>🍝 Pasta</h2><div id="productos-pasta"></div></div>
+  <div class="card"><h2>🍮 Postres</h2><div id="productos-postres"></div></div>
+  <div class="card"><h2>🥤 Bebidas y Cafés</h2><div id="productos-bebidas"></div></div>
+  <div class="card"><h2>🍺 Cervezas</h2><div id="productos-cervezas"></div></div>
+  <div class="card"><h2>🍹 Aperitivos y Cócteles</h2><div id="productos-aperitivos"></div></div>
+  <div class="card"><h2>🥃 Licores y Destilados</h2><div id="productos-licores"></div></div>
+  <div class="card"><h2>🍷 Vinos</h2><div id="productos-vinos"></div></div>
+
+</div>
+
+<div class="resumen-sticky">
+  <div>
+    <div class="resumen-items" id="resumenItems">0 productos seleccionados</div>
+    <div class="resumen-total" id="resumenTotal">0,00 €</div>
+  </div>
+  <button class="btn-enviar" id="btnEnviar" onclick="generarFactura()">Generar Factura PDF</button>
+</div>
+
+<script>
+  const carta = {
+    entrantes: [
+      { nombre: 'Ensalada de la casa', precio: 11.00 },
+      { nombre: 'Ensalada de Burrata', precio: 18.60 },
+      { nombre: 'Straciatella (media)', precio: 11.00 },
+      { nombre: 'Straciatella', precio: 18.00 },
+      { nombre: 'Provoletta', precio: 14.00 },
+      { nombre: 'Surtido mixto', precio: 31.80 },
+      { nombre: 'Parmigiana', precio: 14.90 },
+      { nombre: 'Vitello Tonnato', precio: 20.90 },
+      { nombre: 'Carpaccio de Bresaola', precio: 18.90 },
+      { nombre: 'Carpaccio de Solomillo de Ternera', precio: 21.50 },
+      { nombre: 'Pan extra', precio: 2.90 },
+    ],
+    pizzas: [
+      { nombre: 'Pizza Marinara', precio: 8.50 },
+      { nombre: 'Pizza Margherita', precio: 9.20 },
+      { nombre: 'Pizza Diavola', precio: 11.90 },
+      { nombre: 'Pizza Prosciutto Cotto', precio: 11.20 },
+      { nombre: 'Pizza Norcina', precio: 11.90 },
+      { nombre: 'Pizza Cotto e Funghi', precio: 12.90 },
+      { nombre: 'Pizza Boscaiola', precio: 12.90 },
+      { nombre: 'Pizza Caprese', precio: 12.30 },
+      { nombre: 'Pizza Napoletana', precio: 13.00 },
+      { nombre: 'Pizza Parma', precio: 14.00 },
+      { nombre: 'Pizza Porcini', precio: 14.50 },
+      { nombre: 'Pizza Maialona', precio: 14.50 },
+      { nombre: 'Pizza Capricciosa', precio: 14.50 },
+      { nombre: 'Pizza 4 Formaggi', precio: 14.00 },
+      { nombre: 'Pizza Vegetariana', precio: 15.20 },
+      { nombre: 'Pizza Calabrese', precio: 16.20 },
+      { nombre: 'Pizza Vittoria', precio: 16.00 },
+      { nombre: 'Pizza Patate E Salsiccia', precio: 14.00 },
+      { nombre: 'Pizza Amatriciana', precio: 15.50 },
+      { nombre: 'Pizza Tonno E Cipolla', precio: 14.90 },
+      { nombre: 'Pizza Crema De Burrata', precio: 15.00 },
+      { nombre: 'Pizza Campestre', precio: 14.50 },
+      { nombre: 'Pizza 5 Formaggi', precio: 15.20 },
+      { nombre: 'Pizza Bella Genova', precio: 15.00 },
+      { nombre: 'Pizza Porcini E Salsa Tartufata', precio: 16.20 },
+    ],
+    calzone: [
+      { nombre: 'Calzone Classico', precio: 12.90 },
+      { nombre: 'Calzone Napoletano', precio: 13.00 },
+      { nombre: 'Calzone Vegetariano', precio: 15.20 },
+    ],
+    pasta: [
+      { nombre: 'Tagliatelle Al Pesto', precio: 15.00 },
+      { nombre: 'Ricotta', precio: 15.50 },
+      { nombre: 'Tagliatella Vittoria', precio: 16.50 },
+      { nombre: 'Crema De Burrata', precio: 16.50 },
+      { nombre: 'Pasta Norcina', precio: 17.70 },
+      { nombre: 'Lasagna', precio: 18.90 },
+      { nombre: 'Ravioli con Espinaca y Ricotta', precio: 20.00 },
+      { nombre: 'Tortello con Ternera Estofada', precio: 20.00 },
+      { nombre: 'Ravioli con Calabaza', precio: 19.80 },
+      { nombre: 'Gnochi', precio: 19.20 },
+      { nombre: 'Ravioli con Gambas y Calabacines', precio: 20.00 },
+    ],
+    postres: [
+      { nombre: 'Tiramisú', precio: 8.20 },
+      { nombre: 'Tarta de la Nonna', precio: 8.90 },
+      { nombre: 'Tarta de Queso de Nutella', precio: 8.00 },
+      { nombre: 'Tarta de Queso de Frutos del Bosque', precio: 8.00 },
+    ],
+    bebidas: [
+      { nombre: 'Fuz tea Limon/Maracuyá', precio: 2.90 },
+      { nombre: 'Aranciata Roja Italiana', precio: 3.00 },
+      { nombre: 'Cedrata', precio: 3.00 },
+      { nombre: 'Palestine Limón', precio: 2.90 },
+      { nombre: 'Palestine Naranja', precio: 2.90 },
+      { nombre: 'Palestine cola Zero Azucar', precio: 2.90 },
+      { nombre: 'Palestine Cola', precio: 2.90 },
+      { nombre: 'Café Espresso', precio: 2.10 },
+      { nombre: 'Café Americano', precio: 2.10 },
+      { nombre: 'Café Macchiato', precio: 2.40 },
+      { nombre: 'Café con Leche', precio: 2.50 },
+      { nombre: 'Agua Natural (500 ml)', precio: 2.00 },
+      { nombre: 'Agua Natural (750 ml)', precio: 3.00 },
+      { nombre: 'Agua con Gas San Pellegrino 500ml', precio: 3.00 },
+      { nombre: 'Té', precio: 2.00 },
+      { nombre: 'Tonica Bliss', precio: 2.50 },
+    ],
+    cervezas: [
+      { nombre: 'Caña Estrella Galicia', precio: 2.50 },
+      { nombre: 'Copa Estrella Galicia', precio: 3.30 },
+      { nombre: 'Jarra Estrella Galicia', precio: 4.10 },
+      { nombre: 'Peroni Nastro Azzurro', precio: 3.00 },
+      { nombre: 'Alhambra Reserva', precio: 3.50 },
+      { nombre: 'Cerveza 1906', precio: 3.50 },
+    ],
+    aperitivos: [
+      { nombre: 'Tinto de Verano', precio: 4.90 },
+      { nombre: 'Aperol Spritz', precio: 7.00 },
+      { nombre: 'Campari Spritz', precio: 7.00 },
+      { nombre: 'Cynar', precio: 4.00 },
+      { nombre: 'Martini Bianco', precio: 4.00 },
+      { nombre: 'Martini Rosso', precio: 4.00 },
+      { nombre: 'Vermouth Rosso Cinzano', precio: 5.00 },
+    ],
+    licores: [
+      { nombre: 'Lario Gin', precio: 7.00 },
+      { nombre: 'Puerto de Indias Gin', precio: 7.00 },
+      { nombre: 'Nordes Gin', precio: 7.50 },
+      { nombre: 'Martini Miller Gin', precio: 7.50 },
+      { nombre: 'Brigal Ron', precio: 7.00 },
+      { nombre: 'Legendario Ron', precio: 7.00 },
+      { nombre: 'Cacique Ron', precio: 7.00 },
+      { nombre: 'Absolut Vodka', precio: 7.00 },
+      { nombre: 'Smirnoff Vodka', precio: 7.00 },
+      { nombre: 'Baileys', precio: 4.50 },
+      { nombre: 'J&B Whiskey', precio: 6.00 },
+      { nombre: 'Jameson Whiskey', precio: 7.00 },
+      { nombre: 'Jack Daniels Whiskey', precio: 7.00 },
+      { nombre: 'Johnnie Walker (Etiqueta Roja) Whiskey', precio: 7.20 },
+      { nombre: 'Johnnie Walker (Etiqueta Negra) Whiskey', precio: 8.60 },
+      { nombre: 'Irish Coffee', precio: 8.00 },
+      { nombre: 'Amaretto Copa', precio: 4.00 },
+      { nombre: 'Limoncello Copa', precio: 4.00 },
+      { nombre: 'Brandy', precio: 7.00 },
+    ],
+    vinos: [
+      { nombre: 'Pinot Grigio Delle Venezie (Copa)', precio: 5.20 },
+      { nombre: 'Pinot Grigio Delle Venezie (Botella)', precio: 21.00 },
+      { nombre: 'Vermentino Di Sardegna (Copa)', precio: 5.50 },
+      { nombre: 'Vermentino Di Sardegna (Botella)', precio: 24.90 },
+      { nombre: "Moscato D'asti (Copa)", precio: 5.90 },
+      { nombre: "Moscato D'asti (Botella)", precio: 26.20 },
+      { nombre: 'Alto Adige (Copa)', precio: 28.00 },
+      { nombre: 'Gewürztraminer Campaner Alto Adige', precio: 30.00 },
+      { nombre: "Montepulciano D'abruzzo (Copa)", precio: 5.50 },
+      { nombre: "Montepulciano D'abruzzo (Botella)", precio: 24.50 },
+      { nombre: 'Chianti Superiore (Copa)', precio: 6.40 },
+      { nombre: 'Chianti Superiore (Botella)', precio: 27.40 },
+      { nombre: 'Morellino Di Scansano', precio: 31.00 },
+      { nombre: 'Valpolicella Superiore', precio: 32.00 },
+      { nombre: 'Barolo', precio: 57.00 },
+      { nombre: 'Amarone Della Valpolicella Superiore', precio: 81.00 },
+      { nombre: 'Brunello Di Montalcino', precio: 89.00 },
+      { nombre: 'Rosato Del Salento (Copa)', precio: 5.50 },
+      { nombre: 'Rosato Del Salento (Botella)', precio: 24.50 },
+      { nombre: 'Prosecco Treviso (Copa)', precio: 5.50 },
+      { nombre: 'Prosecco Treviso (Botella)', precio: 24.50 },
+      { nombre: 'Lambrusco Tinto y Rosato', precio: 19.00 },
+    ],
+  };
+
+  const cantidades = {};
+  let contadorPlatos = 0;
+
+  function agregarPlatoDelDia() {
+    const id = `platodia_${contadorPlatos++}`;
+    cantidades[id] = 0;
+    const container = document.getElementById('platos-container');
+    const fila = document.createElement('div');
+    fila.className = 'plato-dia-fila';
+    fila.id = `fila-${id}`;
+    fila.innerHTML = `
+      <div class="campo">
+        <label>Nombre del plato</label>
+        <input type="text" class="plato-input" id="nombre-${id}" placeholder="Ej: Risotto ai Funghi" oninput="actualizarResumen()">
+      </div>
+      <div class="campo">
+        <label>Precio (€)</label>
+        <input type="number" class="precio-input" id="precio-${id}" placeholder="0.00" step="0.01" min="0" oninput="actualizarResumen()">
+      </div>
+      <div class="cantidad-control" style="justify-content:center; padding-bottom:2px;">
+        <button onclick="cambiarCantidadPlato('${id}', -1)">−</button>
+        <div class="cantidad-display" id="qty-${id}">0</div>
+        <button onclick="cambiarCantidadPlato('${id}', 1)">+</button>
+      </div>
+      <button class="btn-eliminar-plato" onclick="eliminarPlatoDelDia('${id}')" title="Eliminar">✕</button>
+    `;
+    container.appendChild(fila);
+    actualizarBotonesEliminar();
+  }
+
+  function eliminarPlatoDelDia(id) {
+    delete cantidades[id];
+    document.getElementById(`fila-${id}`).remove();
+    actualizarBotonesEliminar();
+    actualizarResumen();
+  }
+
+  function cambiarCantidadPlato(id, delta) {
+    cantidades[id] = Math.max(0, (cantidades[id] || 0) + delta);
+    document.getElementById(`qty-${id}`).textContent = cantidades[id];
+    actualizarResumen();
+  }
+
+  function actualizarBotonesEliminar() {
+    const filas = document.querySelectorAll('.plato-dia-fila');
+    filas.forEach(f => f.querySelector('.btn-eliminar-plato').disabled = filas.length === 1);
+  }
+
+  function renderCategoria(categoria, containerId) {
+    const container = document.getElementById(containerId);
+    carta[categoria].forEach((p, i) => {
+      const id = `${categoria}_${i}`;
+      cantidades[id] = 0;
+      container.innerHTML += `
+        <div class="producto-row">
+          <div class="producto-info">
+            <div class="producto-nombre">${p.nombre}</div>
+            <div class="producto-precio">${p.precio.toFixed(2)} €</div>
+          </div>
+          <div class="cantidad-control">
+            <button onclick="cambiarCantidad('${id}', -1)">−</button>
+            <div class="cantidad-display" id="qty-${id}">0</div>
+            <button onclick="cambiarCantidad('${id}', 1)">+</button>
+          </div>
+        </div>`;
+    });
+  }
+
+  function cambiarCantidad(id, delta) {
+    cantidades[id] = Math.max(0, (cantidades[id] || 0) + delta);
+    document.getElementById(`qty-${id}`).textContent = cantidades[id];
+    actualizarResumen();
+  }
+
+  function actualizarResumen() {
+    let total = 0, count = 0;
+    Object.keys(cantidades).forEach(id => {
+      const qty = cantidades[id];
+      if (!qty) return;
+      if (id.startsWith('platodia_')) {
+        const precio = parseFloat(document.getElementById(`precio-${id}`)?.value || 0);
+        total += qty * precio;
+        count += qty;
+      } else {
+        const [cat, idx] = id.split('_');
+        const p = carta[cat]?.[parseInt(idx)];
+        if (p) { total += qty * p.precio; count += qty; }
+      }
+    });
+    document.getElementById('resumenItems').textContent = `${count} producto${count !== 1 ? 's' : ''} seleccionado${count !== 1 ? 's' : ''}`;
+    document.getElementById('resumenTotal').textContent = total.toFixed(2).replace('.', ',') + ' €';
+  }
+
+  async function generarFactura() {
+    const cliente = document.getElementById('cliente').value.trim();
+    const nif_cliente = document.getElementById('nif_cliente').value.trim();
+    const direccion_cliente = document.getElementById('direccion_cliente').value.trim();
+
+    if (!cliente || !nif_cliente || !direccion_cliente) {
+      mostrarError('Por favor rellena el nombre, NIF y dirección del cliente.');
+      return;
+    }
+
+    const productos = [];
+    Object.keys(cantidades).forEach(id => {
+      const qty = cantidades[id];
+      if (!qty) return;
+      if (id.startsWith('platodia_')) {
+        const nombre = document.getElementById(`nombre-${id}`)?.value.trim();
+        const precio = parseFloat(document.getElementById(`precio-${id}`)?.value || 0);
+        if (nombre && precio > 0) productos.push({ descripcion: nombre, cantidad: qty, precio_unidad: precio });
+      } else {
+        const [cat, idx] = id.split('_');
+        const p = carta[cat]?.[parseInt(idx)];
+        if (p) productos.push({ descripcion: p.nombre, cantidad: qty, precio_unidad: p.precio });
+      }
+    });
+
+    if (productos.length === 0) {
+      mostrarError('Por favor selecciona al menos un producto.');
+      return;
+    }
+
+    const btn = document.getElementById('btnEnviar');
+    btn.disabled = true;
+    btn.textContent = 'Generando...';
+
+    const resultado = await window.vittoria.generarFactura({ cliente, nif_cliente, direccion_cliente, productos });
+
+    btn.disabled = false;
+    btn.textContent = 'Generar Factura PDF';
+
+    if (resultado.ok) {
+      mostrarExito(`✅ ${resultado.mensaje}`);
+      setTimeout(() => location.reload(), 3000);
+    } else {
+      mostrarError('❌ ' + resultado.mensaje);
+    }
+  }
+
+  function mostrarExito(msg) {
+    const el = document.getElementById('successMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('errorMsg').style.display = 'none';
+    window.scrollTo(0, 0);
+  }
+
+  function mostrarError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.style.display = 'block';
+    document.getElementById('successMsg').style.display = 'none';
+    window.scrollTo(0, 0);
+  }
+
+  renderCategoria('entrantes', 'productos-entrantes');
+  renderCategoria('pizzas', 'productos-pizzas');
+  renderCategoria('calzone', 'productos-calzone');
+  renderCategoria('pasta', 'productos-pasta');
+  renderCategoria('postres', 'productos-postres');
+  renderCategoria('bebidas', 'productos-bebidas');
+  renderCategoria('cervezas', 'productos-cervezas');
+  renderCategoria('aperitivos', 'productos-aperitivos');
+  renderCategoria('licores', 'productos-licores');
+  renderCategoria('vinos', 'productos-vinos');
+  agregarPlatoDelDia();
+
+  // ─── BASE DE DATOS DE CLIENTES ────────────────────────────────────
+  let clientesDB = [];
+
+  async function cargarClientesDB() {
+    clientesDB = await window.vittoria.leerClientes();
+  }
+
+  function filtrarClientes(texto) {
+    const dropdown = document.getElementById('clienteDropdown');
+    texto = texto.trim().toLowerCase();
+    if (!texto) {
+      dropdown.style.display = 'none';
+      return;
+    }
+    const resultados = clientesDB.filter(c =>
+      c.nombre.toLowerCase().includes(texto) ||
+      c.nif.toLowerCase().includes(texto)
+    );
+    if (resultados.length === 0) {
+      dropdown.style.display = 'none';
+      return;
+    }
+    dropdown.innerHTML = resultados.map(c => `
+      <div class="cliente-opcion" onclick="seleccionarCliente(${JSON.stringify(JSON.stringify(c))})">
+        <strong>${c.nombre}</strong>
+        <span style="color:#999; margin-left:8px; font-size:12px;">${c.nif}</span>
+        <div style="font-size:11px; color:#aaa; margin-top:2px;">${c.direccion}</div>
+      </div>
+    `).join('');
+    dropdown.style.display = 'block';
+  }
+
+  function mostrarDropdown() {
+    const texto = document.getElementById('buscarCliente').value;
+    if (texto.trim()) filtrarClientes(texto);
+  }
+
+  function seleccionarCliente(json) {
+    const c = JSON.parse(json);
+    document.getElementById('cliente').value = c.nombre;
+    document.getElementById('nif_cliente').value = c.nif;
+    document.getElementById('direccion_cliente').value = c.direccion;
+    document.getElementById('buscarCliente').value = c.nombre;
+    document.getElementById('clienteDropdown').style.display = 'none';
+  }
+
+  // Cerrar dropdown al hacer clic fuera
+  document.addEventListener('click', (e) => {
+    const wrap = document.querySelector('.cliente-buscar-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      document.getElementById('clienteDropdown').style.display = 'none';
+    }
+  });
+
+  // Cargar clientes al arrancar
+  cargarClientesDB();
+</script>
+</body>
+</html>
