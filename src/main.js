@@ -7,18 +7,24 @@ const os = require('os');
 // ─── CONTADOR DE FACTURAS ─────────────────────────────────────────
 const dataPath = path.join(os.homedir(), '.vittoria-facturas.json');
 
+// La numeración empieza en 1 cada año. Devuelve el último nº emitido este año
+// (0 si aún no hay ninguno). Un archivo antiguo sin "año" toma el año de su
+// última modificación.
 function leerContador() {
+  const añoActual = new Date().getFullYear();
+  if (!fs.existsSync(dataPath)) return 0;
   try {
-    if (fs.existsSync(dataPath)) {
-      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-      return data.nro_factura || 10;
-    }
+    const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
+    const año = data.año ?? fs.statSync(dataPath).mtime.getFullYear();
+    if (año !== añoActual) return 0;
+    return data.nro_factura ?? 0;
   } catch (e) {}
   return 10;
 }
 
 function guardarContador(n) {
-  fs.writeFileSync(dataPath, JSON.stringify({ nro_factura: n }), 'utf8');
+  const año = new Date().getFullYear();
+  fs.writeFileSync(dataPath, JSON.stringify({ nro_factura: n, año }), 'utf8');
 }
 
 // ─── BASE DE DATOS DE CLIENTES ────────────────────────────────────
@@ -83,7 +89,7 @@ ipcMain.handle('generar-factura', async (event, datos) => {
     guardarContador(contador);
 
     const fecha = new Date().toLocaleDateString('es-ES');
-    const nro_factura = contador;
+    const nro_factura = `${new Date().getFullYear()}-${contador}`;
 
     const htmlFactura = generarHTMLFactura(datos, nro_factura, fecha);
 
