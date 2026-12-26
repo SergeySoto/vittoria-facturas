@@ -206,11 +206,11 @@ ${filasHTML}
     <span>${importeTotal.toFixed(2)} €</span>
   </div>
   <div class="totales-linea">
-    <span>IVA 10% base:</span>
+    <span>Importe neto:</span>
     <span>${base} €</span>
   </div>
   <div class="totales-linea">
-    <span>IVA 10% cuota:</span>
+    <span>IVA 10%:</span>
     <span>${cuota} €</span>
   </div>
 </div>
